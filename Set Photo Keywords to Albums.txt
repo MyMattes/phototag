@@ -1,0 +1,63 @@
+global folderPath
+
+tell application "Photos"
+	-- Process albums in root folder
+	set folderPath to {}
+	set rootAlbums to albums
+	my processAlbums(rootAlbums)
+	-- iterate through all subfolders, albums, displaying their photo's keywords
+	set rootFolders to every folder
+	my walkSubFolders(rootFolders)
+end tell
+
+on walkSubFolders(theFolders)
+	-- Walk recursively through all subfolders and process their albums
+	if theFolders is {} then
+		set folderPath to {}
+		return
+	end if
+	tell application "Photos"
+		repeat with aFolder in theFolders
+			tell aFolder
+				set folderName to name of it
+				log "Folder: " & folderName
+				set folderPath to folderPath & folderName
+				set folderAlbums to every album of it
+				my processAlbums(folderAlbums)
+				my walkSubFolders(its folders)
+			end tell
+		end repeat
+	end tell
+end walkSubFolders
+
+on processAlbums(allAlbums)
+	-- Tag all photos of these albums with their folderPath and album name
+	tell application "Photos"
+		repeat with anAlbum in allAlbums
+			set albumName to name of anAlbum
+			log "Album: " & albumName
+			-- Modify condition to restrict photo modifications
+			if albumName is equal to "xxx" then
+				set albumPhotos to every media item in anAlbum
+				repeat with aPhoto in albumPhotos
+					set photoName to filename of aPhoto
+					log "  " & photoName & ":"
+					my setTags(aPhoto, folderPath)
+					my setTags(aPhoto, albumName)
+				end repeat
+			end if
+		end repeat
+	end tell
+end processAlbums
+
+on setTags(aPhoto, tags)
+	-- Set new tags without deleting the existing ones
+	tell application "Photos"
+		set oldKeywords to get keywords of aPhoto
+		if oldKeywords is missing value then set oldKeywords to {}
+		set keywords of aPhoto to oldKeywords & tags
+		set newKeywords to get keywords of aPhoto
+		log "    " & oldKeywords & " -> " & newKeywords
+	end tell
+end setTags
+
